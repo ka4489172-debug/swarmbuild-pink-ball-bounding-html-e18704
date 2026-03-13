@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Ball Tests</title>
+  <style>
+    body { font-family: monospace; padding: 20px; background: #1a1a2e; color: #eee; }
+    .pass { color: #4caf50; }
+    .fail { color: #f44336; }
+    h1 { color: hotpink; margin-bottom: 20px; }
+    .result { margin: 6px 0; }
+    #summary { margin-top: 20px; font-size: 1.2em; }
+  </style>
+</head>
+<body>
+  <h1>Pink Ball — Unit Tests</h1>
+  <div id="results"></div>
+  <div id="summary"></div>
+
+  <script>
+    const BALL_SIZE = 40;
+    let passed = 0;
+    let failed = 0;
+
+    function assert(description, condition) {
+      const div = document.createElement('div');
+      div.className = 'result ' + (condition ? 'pass' : 'fail');
+      div.textContent = (condition ? '\u2713' : '\u2717') + ' ' + description;
+      document.getElementById('results').appendChild(div);
+      if (condition) passed++; else failed++;
+    }
+
+    // Simulate ball physics (mirrors script.js logic)
+    function simulateFrame(state, viewportWidth, viewportHeight) {
+      let { x, y, dx, dy } = state;
+      const maxX = viewportWidth - BALL_SIZE;
+      const maxY = viewportHeight - BALL_SIZE;
+
+      x += dx;
+      y += dy;
+
+      if (x <= 0) { x = 0; dx = Math.abs(dx); }
+      else if (x >= maxX) { x = maxX; dx = -Math.abs(dx); }
+
+      if (y <= 0) { y = 0; dy = Math.abs(dy); }
+      else if (y >= maxY) { y = maxY; dy = -Math.abs(dy); }
+
+      return { x, y, dx, dy };
+    }
+
+    // Test 1: position updates correctly each frame
+    const initial = { x: 100, y: 100, dx: 4, dy: 3 };
+    const after1 = simulateFrame(initial, 800, 600);
+    assert('Ball x position updates by dx each frame', after1.x === 104);
+    assert('Ball y position updates by dy each frame', after1.y === 103);
+
+    // Test 2: reverses horizontal velocity on right edge
+    // maxX = 800 - 40 = 760; 756 + 4 = 760 => hits edge
+    const nearRight = { x: 756, y: 100, dx: 4, dy: 3 };
+    const afterRight = simulateFrame(nearRight, 800, 600);
+    assert('Ball reverses dx when hitting right edge', afterRight.dx < 0);
+    assert('Ball x clamped at right edge', afterRight.x === 760);
+
+    // Test 3: reverses horizontal velocity on left edge
+    // 1 + (-4) = -3 < 0 => hits left edge
+    const nearLeft = { x: 1, y: 100, dx: -4, dy: 3 };
+    const afterLeft = simulateFrame(nearLeft, 800, 600);
+    assert('Ball reverses dx when hitting left edge', afterLeft.dx > 0);
+    assert('Ball x clamped at left edge', afterLeft.x === 0);
+
+    // Test 4: reverses vertical velocity on bottom edge
+    // maxY = 600 - 40 = 560; 557 + 3 = 560 => hits bottom
+    const nearBottom = { x: 100, y: 557, dx: 4, dy: 3 };
+    const afterBottom = simulateFrame(nearBottom, 800, 600);
+    assert('Ball reverses dy when hitting bottom edge', afterBottom.dy < 0);
+    assert('Ball y clamped at bottom edge', afterBottom.y === 560);
+
+    // Test 5: reverses vertical velocity on top edge
+    // 1 + (-3) = -2 < 0 => hits top
+    const nearTop = { x: 100, y: 1, dx: 4, dy: -3 };
+    const afterTop = simulateFrame(nearTop, 800, 600);
+    assert('Ball reverses dy when hitting top edge', afterTop.dy > 0);
+    assert('Ball y clamped at top edge', afterTop.y === 0);
+
+    // Test 6: ball stays within bounds after many frames
+    let state = { x: 100, y: 100, dx: 7, dy: 5 };
+    let inBounds = true;
+    for (let i = 0; i < 10000; i++) {
+      state = simulateFrame(state, 800, 600);
+      if (state.x < 0 || state.x > 760 || state.y < 0 || state.y > 560) {
+        inBounds = false;
+        break;
+      }
+    }
+    assert('Ball stays within bounds after 10,000 frames', inBounds);
+
+    // Summary
+    const summary = document.getElementById('summary');
+    summary.textContent = 'Results: ' + passed + ' passed, ' + failed + ' failed';
+    summary.style.color = failed === 0 ? '#4caf50' : '#f44336';
+  </script>
+</body>
+</html>
